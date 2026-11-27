@@ -1,0 +1,39 @@
+# Python / Backend
+.venv/
+backend/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+backend/.coverage
+backend/coverage.json
+
+# Node / Frontend
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/coverage/
+frontend/coverage.json
+frontend/.vitest/
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+
+# Runtime Data, Uploads & Logs
+logs/
+backend/logs/
+uploads/
+backend/uploads/
+*.log
+*.pid
+*.db
+*.sqlite
+*.sqlite3
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

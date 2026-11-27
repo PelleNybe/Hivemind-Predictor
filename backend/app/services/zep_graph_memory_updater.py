@@ -1,0 +1,579 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (c) 2026 Corax CoLAB
+
+"""
+ZepMap memory update service
+Simulate theAgentActivity updates toZepin the map
+"""
+
+import time  # noqa: E402
+import threading  # noqa: E402
+from typing import Dict, Any, List, Optional  # noqa: E402
+from dataclasses import dataclass  # noqa: E402
+from datetime import datetime  # noqa: E402
+from queue import Queue, Empty  # noqa: E402
+
+from zep_cloud.client import Zep  # noqa: E402
+
+from ..config import Config  # noqa: E402
+from ..utils.logger import get_logger  # noqa: E402
+
+logger = get_logger("hivemind.zep_graph_memory_updater")
+
+
+@dataclass
+class AgentActivity:
+    """Agentactivity record"""
+
+    platform: str  # twitter / reddit
+    agent_id: int
+    agent_name: str
+    action_type: str  # CREATE_POST, LIKE_POST, etc.
+    action_args: Dict[str, Any]
+    round_num: int
+    timestamp: str
+
+    def to_episode_text(self) -> str:
+        """
+        Convert the activity to something that can be sent toZeptext description of
+
+        Using natural language description format, letZepAbility to extract entities and relationships from
+        Do not add simulation-related prefixes to avoid misleading map updates
+        """
+        # Generate different descriptions based on different action types
+        action_descriptions = {
+            "CREATE_POST": self._describe_create_post,
+            "LIKE_POST": self._describe_like_post,
+            "DISLIKE_POST": self._describe_dislike_post,
+            "REPOST": self._describe_repost,
+            "QUOTE_POST": self._describe_quote_post,
+            "FOLLOW": self._describe_follow,
+            "CREATE_COMMENT": self._describe_create_comment,
+            "LIKE_COMMENT": self._describe_like_comment,
+            "DISLIKE_COMMENT": self._describe_dislike_comment,
+            "SEARCH_POSTS": self._describe_search,
+            "SEARCH_USER": self._describe_search_user,
+            "MUTE": self._describe_mute,
+        }
+
+        describe_func = action_descriptions.get(
+            self.action_type, self._describe_generic
+        )
+        description = describe_func()
+
+        # Return directly "agentname: Activity description" format, without adding the simulation prefix
+        return f"{self.agent_name}: {description}"
+
+    def _describe_create_post(self) -> str:
+        content = self.action_args.get("content", "")
+        if content:
+            return f"Posted a post: {content}"
+        return "posted a post"
+
+    def _describe_like_post(self) -> str:
+        """Like the post - Contains the original text of the post and author information"""
+        post_content = self.action_args.get("post_content", "")
+        post_author = self.action_args.get("post_author_name", "")
+
+        if post_content and post_author:
+            return f"Liked{post_author}'s posts：「{post_content}"
+        elif post_content:
+            return f"Liked a post: {post_content}"
+        elif post_author:
+            return f"Liked{post_author}a post of"
+        return "Liked a post"
+
+    def _describe_dislike_post(self) -> str:
+        """Dislike the post - Contains the original text of the post and author information"""
+        post_content = self.action_args.get("post_content", "")
+        post_author = self.action_args.get("post_author_name", "")
+
+        if post_content and post_author:
+            return f"stepped on{post_author}'s posts：「{post_content}"
+        elif post_content:
+            return f"Disliked a post: {post_content}"
+        elif post_author:
+            return f"stepped on{post_author}a post of"
+        return "Disliked a post"
+
+    def _describe_repost(self) -> str:
+        """Retweet post - Contains original post content and author information"""
+        original_content = self.action_args.get("original_content", "")
+        original_author = self.action_args.get("original_author_name", "")
+
+        if original_content and original_author:
+            return f"Forwarded{original_author}'s posts：「{original_content}"
+        elif original_content:
+            return f"Retweeted a post: {original_content}"
+        elif original_author:
+            return f"Forwarded{original_author}a post of"
+        return "retweeted a post"
+
+    def _describe_quote_post(self) -> str:
+        """quote post - Contains original post content, author information and quoted comments"""
+        original_content = self.action_args.get("original_content", "")
+        original_author = self.action_args.get("original_author_name", "")
+        quote_content = self.action_args.get(
+            "quote_content", ""
+        ) or self.action_args.get("content", "")
+
+        base = ""
+        if original_content and original_author:
+            base = f"quoted{original_author}'s posts「{original_content}"
+        elif original_content:
+            base = f"Quoting a post {original_content}"
+        elif original_author:
+            base = f"quoted{original_author}a post of"
+        else:
+            base = "quoted a post"
+
+        if quote_content:
+            base += f", and commented: {quote_content}"
+        return base
+
+    def _describe_follow(self) -> str:
+        """Follow users - Contains the name of the followed user"""
+        target_user_name = self.action_args.get("target_user_name", "")
+
+        if target_user_name:
+            return f"Followed users {target_user_name}"
+        return "Followed a user"
+
+    def _describe_create_comment(self) -> str:
+        """Leave a comment - Contains comment content and information about the post being commented on"""
+        content = self.action_args.get("content", "")
+        post_content = self.action_args.get("post_content", "")
+        post_author = self.action_args.get("post_author_name", "")
+
+        if content:
+            if post_content and post_author:
+                return (
+                    f"exist{post_author}'s posts「{post_content}” commented: “{content}"
+                )
+            elif post_content:
+                return f"in post「{post_content}” commented: “{content}"
+            elif post_author:
+                return f"exist{post_author}commented on the post: {content}"
+            return f"commented: {content}"
+        return "Posted a comment"
+
+    def _describe_like_comment(self) -> str:
+        """Like and comment - Contains review content and author information"""
+        comment_content = self.action_args.get("comment_content", "")
+        comment_author = self.action_args.get("comment_author_name", "")
+
+        if comment_content and comment_author:
+            return f"Liked{comment_author}'s comment: {comment_content}"
+        elif comment_content:
+            return f"Liked a comment: {comment_content}"
+        elif comment_author:
+            return f"Liked{comment_author}a comment of"
+        return "Liked a comment"
+
+    def _describe_dislike_comment(self) -> str:
+        """Dislike comments - Contains review content and author information"""
+        comment_content = self.action_args.get("comment_content", "")
+        comment_author = self.action_args.get("comment_author_name", "")
+
+        if comment_content and comment_author:
+            return f"stepped on{comment_author}'s comment: {comment_content}"
+        elif comment_content:
+            return f"Disliked a comment: {comment_content}"
+        elif comment_author:
+            return f"stepped on{comment_author}a comment of"
+        return "Disliked a comment"
+
+    def _describe_search(self) -> str:
+        """Search posts - Contains search keywords"""
+        query = self.action_args.get("query", "") or self.action_args.get("keyword", "")
+        return f"Searched「{query}" if query else "Searched"
+
+    def _describe_search_user(self) -> str:
+        """Search users - Contains search keywords"""
+        query = self.action_args.get("query", "") or self.action_args.get(
+            "username", ""
+        )
+        return f"Searched for user {query}" if query else "Searched for users"
+
+    def _describe_mute(self) -> str:
+        """Block user - Contains the name of the blocked user"""
+        target_user_name = self.action_args.get("target_user_name", "")
+
+        if target_user_name:
+            return f"Blocked user {target_user_name}"
+        return "Blocked a user"
+
+    def _describe_generic(self) -> str:
+        # For unknown action types, generate a generic description
+        return f"Executed{self.action_type}operate"
+
+
+class ZepGraphMemoryUpdater:
+    """
+    ZepMap memory updater
+
+    monitoring simulatedactionslog file, will be newagentActivities are updated in real time toZepin the map.
+    Grouped by platform, each accumulatedBATCH_SIZESend them in batches after activitiesZep
+
+    All meaningful actions will be updated toZepaction_argswill contain complete contextual information:
+    - Like/The original text of the disliked post
+    - Forward/Quoted original post
+    - focus on/Blocked username
+    - Like/Comment original text
+    """
+
+    # Batch sending size (how many items are accumulated per platform before sending)
+    BATCH_SIZE = 5
+
+    # Platform name mapping (for console display)
+    PLATFORM_DISPLAY_NAMES = {
+        "twitter": "world1",
+        "reddit": "world2",
+    }
+
+    # Send interval (seconds) to avoid requesting too quickly
+    SEND_INTERVAL = 0.5
+
+    # Retry configuration
+    MAX_RETRIES = 3
+    RETRY_DELAY = 2  # Second
+
+    def __init__(self, graph_id: str, api_key: Optional[str] = None):
+        """
+        Initialize updater
+
+        Args:
+            graph_id: ZepAtlasID
+            api_key: Zep API Key(optional, defaults to reading from configuration)
+        """
+        self.graph_id = graph_id
+        self.api_key = api_key or Config.ZEP_API_KEY
+
+        if not self.api_key:
+            raise ValueError("ZEP_API_KEYNot configured")
+
+        self.client = Zep(api_key=self.api_key)
+
+        # activity queue
+        self._activity_queue: Queue = Queue()
+
+        # Activity buffer grouped by platform (each platform accumulates toBATCH_SIZEsent in batches later)
+        self._platform_buffers: Dict[str, List[AgentActivity]] = {
+            "twitter": [],
+            "reddit": [],
+        }
+        self._buffer_lock = threading.Lock()
+
+        # control flag
+        self._running = False
+        self._worker_thread: Optional[threading.Thread] = None
+
+        # statistics
+        self._total_activities = 0  # Number of activities actually added to the queue
+        self._total_sent = 0  # Successfully sent toZepnumber of batches
+        self._total_items_sent = 0  # Successfully sent toZepnumber of activities
+        self._failed_count = 0  # Number of batches that failed to be sent
+        self._skipped_count = (
+            0  # The number of activities skipped by the filter (DO_NOTHING
+        )
+
+        logger.info(
+            f"ZepGraphMemoryUpdater Initialization completed: graph_id={graph_id}, batch_size={self.BATCH_SIZE}"
+        )
+
+    def _get_platform_display_name(self, platform: str) -> str:
+        """Get the display name of the platform"""
+        return self.PLATFORM_DISPLAY_NAMES.get(platform.lower(), platform)
+
+    def start(self):
+        """Start background worker thread"""
+        if self._running:
+            return
+
+        self._running = True
+        self._worker_thread = threading.Thread(
+            target=self._worker_loop,
+            daemon=True,
+            name=f"ZepMemoryUpdater-{self.graph_id[:8]}",
+        )
+        self._worker_thread.start()
+        logger.info(f"ZepGraphMemoryUpdater Started: graph_id={self.graph_id}")
+
+    def stop(self):
+        """Stop background worker thread"""
+        self._running = False
+
+        # Send remaining activities
+        self._flush_remaining()
+
+        if self._worker_thread and self._worker_thread.is_alive():
+            self._worker_thread.join(timeout=10)
+
+        logger.info(
+            f"ZepGraphMemoryUpdater Stopped: graph_id={self.graph_id}, "
+            f"total_activities={self._total_activities}, "
+            f"batches_sent={self._total_sent}, "
+            f"items_sent={self._total_items_sent}, "
+            f"failed={self._failed_count}, "
+            f"skipped={self._skipped_count}"
+        )
+
+    def add_activity(self, activity: AgentActivity):
+        """
+        add aagentActivity to queue
+
+        All meaningful actions are added to the queue, including:
+        - CREATE_POST(post)
+        - CREATE_COMMENT(Comment)
+        - QUOTE_POST(quote post)
+        - SEARCH_POSTS(search posts)
+        - SEARCH_USER(search user)
+        - LIKE_POST/DISLIKE_POST(Like/Dislike the post)
+        - REPOST(Forward)
+        - FOLLOW(focus on)
+        - MUTE(shield)
+        - LIKE_COMMENT/DISLIKE_COMMENT(Like/Dislike comments)
+
+        action_argswill contain complete contextual information (such as the original text of the post, username, etc.).
+
+        Args:
+            activity: Agentactivity record
+        """
+        # jump overDO_NOTHINGtype of activity
+        if activity.action_type == "DO_NOTHING":
+            self._skipped_count += 1
+            return
+
+        self._activity_queue.put(activity)
+        self._total_activities += 1
+        logger.debug(
+            f"Add activity toZepqueue: {activity.agent_name} - {activity.action_type}"
+        )
+
+    def add_activity_from_dict(self, data: Dict[str, Any], platform: str):
+        """
+        Add activities from dictionary data
+
+        Args:
+            data: fromactions.jsonlparsed dictionary data
+            platform: Platform name (twitter/reddit)
+        """
+        # Skip entries for event type
+        if "event_type" in data:
+            return
+
+        activity = AgentActivity(
+            platform=platform,
+            agent_id=data.get("agent_id", 0),
+            agent_name=data.get("agent_name", ""),
+            action_type=data.get("action_type", ""),
+            action_args=data.get("action_args", {}),
+            round_num=data.get("round", 0),
+            timestamp=data.get("timestamp", datetime.now().isoformat()),
+        )
+
+        self.add_activity(activity)
+
+    def _worker_loop(self):
+        """background work loop - Send events in batches by platform toZep"""
+        while self._running or not self._activity_queue.empty():
+            try:
+                # Trying to get activity from queue (timeout1Second)
+                try:
+                    activity = self._activity_queue.get(timeout=1)
+
+                    # Add the activity to the buffer for the corresponding platform
+                    platform = activity.platform.lower()
+                    with self._buffer_lock:
+                        if platform not in self._platform_buffers:
+                            self._platform_buffers[platform] = []
+                        self._platform_buffers[platform].append(activity)
+
+                        # Check if the platform has reached the batch size
+                        if len(self._platform_buffers[platform]) >= self.BATCH_SIZE:
+                            batch = self._platform_buffers[platform][: self.BATCH_SIZE]
+                            self._platform_buffers[platform] = self._platform_buffers[
+                                platform
+                            ][self.BATCH_SIZE :]
+                            # Release the lock before sending
+                            self._send_batch_activities(batch, platform)
+                            # Send interval to avoid requesting too quickly
+                            time.sleep(self.SEND_INTERVAL)
+
+                except Empty:
+                    pass
+
+            except Exception as e:
+                logger.error(f"Abnormal work cycle: {e}")
+                time.sleep(1)
+
+    def _send_batch_activities(self, activities: List[AgentActivity], platform: str):
+        """
+        Send events in bulk toZepCharts (merged into one text)
+
+        Args:
+            activities: AgentActivity list
+            platform: Platform name
+        """
+        if not activities:
+            return
+
+        # Combine multiple activities into one text, separated by newlines
+        episode_texts = [activity.to_episode_text() for activity in activities]
+        combined_text = "\n".join(episode_texts)
+
+        # Send with retry
+        for attempt in range(self.MAX_RETRIES):
+            try:
+                self.client.graph.add(
+                    graph_id=self.graph_id, type="text", data=combined_text
+                )
+
+                self._total_sent += 1
+                self._total_items_sent += len(activities)
+                display_name = self._get_platform_display_name(platform)
+                logger.info(
+                    f"Successfully sent in batches {len(activities)} strip{display_name}Activity to map {self.graph_id}"
+                )
+                logger.debug(f"Batch content preview: {combined_text[:200]}...")
+                return
+
+            except Exception as e:
+                if attempt < self.MAX_RETRIES - 1:
+                    logger.warning(
+                        f"Send in bulk toZepfail (try {attempt + 1}/{self.MAX_RETRIES}): {e}"
+                    )
+                    time.sleep(self.RETRY_DELAY * (attempt + 1))
+                else:
+                    logger.error(
+                        f"Send in bulk toZepFailed, tried again{self.MAX_RETRIES}Second-rate: {e}"
+                    )
+                    self._failed_count += 1
+
+    def _flush_remaining(self):
+        """Send remaining activity in queue and buffer"""
+        # First process the remaining activities in the queue and add them to the buffer
+        while not self._activity_queue.empty():
+            try:
+                activity = self._activity_queue.get_nowait()
+                platform = activity.platform.lower()
+                with self._buffer_lock:
+                    if platform not in self._platform_buffers:
+                        self._platform_buffers[platform] = []
+                    self._platform_buffers[platform].append(activity)
+            except Empty:
+                break
+
+        # Then send the remaining activity in each platform's buffer (even if there is insufficientBATCH_SIZEstrip)
+        with self._buffer_lock:
+            for platform, buffer in self._platform_buffers.items():
+                if buffer:
+                    display_name = self._get_platform_display_name(platform)
+                    logger.info(
+                        f"send{display_name}The rest of the platform {len(buffer)} Activities"
+                    )
+                    self._send_batch_activities(buffer, platform)
+            # Clear all buffers
+            for platform in self._platform_buffers:
+                self._platform_buffers[platform] = []
+
+    def get_stats(self) -> Dict[str, Any]:
+        """Get statistics"""
+        with self._buffer_lock:
+            buffer_sizes = {p: len(b) for p, b in self._platform_buffers.items()}
+
+        return {
+            "graph_id": self.graph_id,
+            "batch_size": self.BATCH_SIZE,
+            "total_activities": self._total_activities,  # The total number of activities added to the queue
+            "batches_sent": self._total_sent,  # Number of batches sent successfully
+            "items_sent": self._total_items_sent,  # Number of successfully sent events
+            "failed_count": self._failed_count,  # Number of batches that failed to be sent
+            "skipped_count": self._skipped_count,  # The number of activities skipped by the filter (DO_NOTHING
+            "queue_size": self._activity_queue.qsize(),
+            "buffer_sizes": buffer_sizes,  # Buffer size for each platform
+            "running": self._running,
+        }
+
+
+class ZepGraphMemoryManager:
+    """
+    Manage multiple simulationsZepMap memory updater
+
+    Each simulation can have its own updater instance
+    """
+
+    _updaters: Dict[str, ZepGraphMemoryUpdater] = {}
+    _lock = threading.Lock()
+
+    @classmethod
+    def create_updater(cls, simulation_id: str, graph_id: str) -> ZepGraphMemoryUpdater:
+        """
+        Create a map memory updater for the simulation
+
+        Args:
+            simulation_id: simulationID
+            graph_id: ZepAtlasID
+
+        Returns:
+            ZepGraphMemoryUpdaterExample
+        """
+        with cls._lock:
+            # If it already exists, stop the old one first
+            if simulation_id in cls._updaters:
+                cls._updaters[simulation_id].stop()
+
+            updater = ZepGraphMemoryUpdater(graph_id)
+            updater.start()
+            cls._updaters[simulation_id] = updater
+
+            logger.info(
+                f"Create a map memory updater: simulation_id={simulation_id}, graph_id={graph_id}"
+            )
+            return updater
+
+    @classmethod
+    def get_updater(cls, simulation_id: str) -> Optional[ZepGraphMemoryUpdater]:
+        """Get the simulated updater"""
+        return cls._updaters.get(simulation_id)
+
+    @classmethod
+    def stop_updater(cls, simulation_id: str):
+        """Stop and remove simulated updater"""
+        with cls._lock:
+            if simulation_id in cls._updaters:
+                cls._updaters[simulation_id].stop()
+                del cls._updaters[simulation_id]
+                logger.info(
+                    f"Map memory updater stopped: simulation_id={simulation_id}"
+                )
+
+    # prevent stop_all Flag for repeated calls
+    _stop_all_done = False
+
+    @classmethod
+    def stop_all(cls):
+        """Stop all updaters"""
+        # Prevent repeated calls
+        if cls._stop_all_done:
+            return
+        cls._stop_all_done = True
+
+        with cls._lock:
+            if cls._updaters:
+                for simulation_id, updater in list(cls._updaters.items()):
+                    try:
+                        updater.stop()
+                    except Exception as e:
+                        logger.error(
+                            f"Failed to stop updater: simulation_id={simulation_id}, error={e}"
+                        )
+                cls._updaters.clear()
+            logger.info("All map memory updaters stopped")
+
+    @classmethod
+    def get_all_stats(cls) -> Dict[str, Dict[str, Any]]:
+        """Get statistics for all updaters"""
+        return {
+            sim_id: updater.get_stats() for sim_id, updater in cls._updaters.items()
+        }

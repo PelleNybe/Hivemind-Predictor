@@ -1,0 +1,145 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (c) 2026 Corax CoLAB
+
+"""
+Log configuration module
+Provide unified log management and output to console and file at the same time
+"""
+
+import os
+import sys
+import logging
+from datetime import datetime
+from logging.handlers import RotatingFileHandler
+
+
+def _ensure_utf8_stdout():
+    """
+    make sure stdout/stderr use UTF-8 coding
+    solve Windows Console Western garbled problem
+    """
+    if sys.platform == "win32":
+        # Windows Reconfigure standard output as UTF-8
+        try:
+            if hasattr(sys.stdout, "reconfigure"):
+                try:
+                    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+                except Exception:
+                    pass
+        except Exception:
+            pass
+        try:
+            if hasattr(sys.stderr, "reconfigure"):
+                try:
+                    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+                except Exception:
+                    pass
+        except Exception:
+            pass
+
+
+# Log directory
+LOG_DIR = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "logs"
+)
+
+
+def setup_logger(name: str = "hivemind", level: int = logging.DEBUG) -> logging.Logger:
+    """
+    Set up logger
+
+    Args:
+        name: Logger name
+        level: Log level
+
+    Returns:
+        Configured logger
+    """
+    # Make sure the log directory exists
+    os.makedirs(LOG_DIR, exist_ok=True)
+
+    # Create logger
+    logger = logging.getLogger(name)
+    logger.setLevel(level)
+
+    # Prevent logs from propagating up to the root logger, to avoid repeated output
+    logger.propagate = False
+
+    # If there is already a processor, do not add it again
+    if logger.handlers:
+        return logger
+
+    # Log format
+    detailed_formatter = logging.Formatter(
+        "[%(asctime)s] %(levelname)s [%(name)s.%(funcName)s:%(lineno)d] %(message)s",
+        datefmt="%Y-%m-%d %H:%M:%S",
+    )
+
+    simple_formatter = logging.Formatter(
+        "[%(asctime)s] %(levelname)s: %(message)s", datefmt="%H:%M:%S"
+    )
+
+    # 1. file processor - Detailed log (named by date, with rotation)
+    log_filename = datetime.now().strftime("%Y-%m-%d") + ".log"
+    file_handler = RotatingFileHandler(
+        os.path.join(LOG_DIR, log_filename),
+        maxBytes=10 * 1024 * 1024,  # 10MB
+        backupCount=5,
+        encoding="utf-8",
+    )
+    file_handler.setLevel(logging.DEBUG)
+    file_handler.setFormatter(detailed_formatter)
+
+    # 2. console processor - Concise log (INFOand above)
+    # make sure Windows used under UTF-8 Encoding to avoid Western garbled characters
+    _ensure_utf8_stdout()
+    console_handler = logging.StreamHandler(sys.stdout)
+    console_handler.setLevel(logging.INFO)
+    console_handler.setFormatter(simple_formatter)
+
+    # Add processor
+    logger.addHandler(file_handler)
+    logger.addHandler(console_handler)
+
+    return logger
+
+
+def get_logger(name: str = "hivemind") -> logging.Logger:
+    """
+    Get the logger (create it if it does not exist)
+
+    Args:
+        name: Logger name
+
+    Returns:
+        Logger instance
+    """
+    logger = logging.getLogger(name)
+    if not logger.handlers:
+        return setup_logger(name)
+    return logger
+
+
+# Create default logger
+logger = setup_logger()
+
+
+# Convenience method
+def debug(msg, *args, **kwargs):
+    logger.debug(msg, *args, **kwargs)
+
+
+def info(msg, *args, **kwargs):
+    logger.info(msg, *args, **kwargs)
+
+
+def warning(msg, *args, **kwargs):
+    logger.warning(msg, *args, **kwargs)
+
+
+def error(msg, *args, **kwargs):
+    logger.error(msg, *args, **kwargs)
+
+
+def critical(msg, *args, **kwargs):
+    logger.critical(msg, *args, **kwargs)

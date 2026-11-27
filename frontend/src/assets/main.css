@@ -1,0 +1,98 @@
+
+/* Global Primary Button Glitch Effect */
+.btn-primary, button[type="submit"], .action-btn {
+  position: relative;
+  overflow: hidden;
+  transition: background-color 0.3s, color 0.3s;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn-primary::before, button[type="submit"]::before, .action-btn::before,
+  .btn-primary::after, button[type="submit"]::after, .action-btn::after {
+    content: attr(data-text);
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(45deg, #ff00cc, #333399);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  }
+
+  .btn-primary:hover::before, button[type="submit"]:hover::before, .action-btn:hover::before {
+    opacity: 1;
+    animation: glitch-anim-1 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94) both infinite;
+    left: 2px;
+    text-shadow: -2px 0 #00ffff;
+    z-index: 1;
+  }
+
+  .btn-primary:hover::after, button[type="submit"]:hover::after, .action-btn:hover::after {
+    opacity: 1;
+    animation: glitch-anim-2 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94) both infinite reverse;
+    left: -2px;
+    text-shadow: 2px 0 #ff00ff;
+    z-index: 2;
+  }
+}
+
+@keyframes glitch-anim-1 {
+  0% { clip-path: inset(20% 0 80% 0); }
+  20% { clip-path: inset(60% 0 10% 0); }
+  40% { clip-path: inset(40% 0 50% 0); }
+  60% { clip-path: inset(80% 0 5% 0); }
+  80% { clip-path: inset(10% 0 70% 0); }
+  100% { clip-path: inset(30% 0 50% 0); }
+}
+
+@keyframes glitch-anim-2 {
+  0% { clip-path: inset(10% 0 60% 0); }
+  20% { clip-path: inset(30% 0 20% 0); }
+  40% { clip-path: inset(70% 0 10% 0); }
+  60% { clip-path: inset(20% 0 50% 0); }
+  80% { clip-path: inset(50% 0 30% 0); }
+  100% { clip-path: inset(5% 0 80% 0); }
+}
+
+/* Ensure data-text is set on buttons when rendered */
+
+/* Global High-Contrast Glitch :focus-visible Outline for Keyboard Accessibility */
+:focus-visible {
+  outline: 2px solid #ff00ff !important;
+  outline-offset: 4px !important;
+  position: relative;
+  box-shadow:
+    -4px 0 10px rgba(0,255,255,0.8),
+     4px 0 10px rgba(255,0,255,0.8) !important;
+  animation: focus-glitch 2s linear infinite;
+}
+
+@keyframes focus-glitch {
+  0%, 100% { outline-offset: 4px; box-shadow: -4px 0 10px rgba(0,255,255,0.8), 4px 0 10px rgba(255,0,255,0.8); }
+  5% { outline-offset: 3px; box-shadow: -6px 0 15px rgba(0,255,255,0.8), 2px 0 5px rgba(255,0,255,0.8); }
+  10% { outline-offset: 5px; box-shadow: -2px 0 5px rgba(0,255,255,0.8), 6px 0 15px rgba(255,0,255,0.8); }
+  15% { outline-offset: 4px; box-shadow: -4px 0 10px rgba(0,255,255,0.8), 4px 0 10px rgba(255,0,255,0.8); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :focus-visible {
+    animation: none !important;
+    box-shadow: none !important;
+    outline: 2px solid #ff00ff !important;
+    outline-offset: 2px !important;
+  }
+}
+
+/* Accessibility for interactive div elements */
+div[role="button"]:focus-visible,
+span[role="button"]:focus-visible,
+li[role="button"]:focus-visible {
+  outline: 2px solid #00ffff !important;
+  outline-offset: 4px !important;
+}
