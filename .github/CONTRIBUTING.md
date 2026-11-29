@@ -25,14 +25,14 @@ Make sure you have all the dependencies installed:
 cp .env.example .env
 
 # Setup everything
-pnpm run setup:all
+npm run setup:all
 ```
 
 To run the frontend tests:
 
 ```sh
 cd frontend
-pnpm test
+npm test
 ```
 
 To run the backend tests:
@@ -48,7 +48,7 @@ At this point, you're ready to make your changes. Feel free to ask for help; eve
 
 ## Code Conventions
 
-- **Frontend**: Follow Vite, Vue 3, ESLint, Prettier, and Vitest conventions. Run `pnpm lint` and `pnpm format`.
+- **Frontend**: Follow Vite, Vue 3, ESLint, Prettier, and Vitest conventions. Run `npm run lint` and `npm run format`.
 - **Backend**: We use standard Python conventions. Keep everything typed when possible.
 
 ## Pull Request Process

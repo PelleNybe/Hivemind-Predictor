@@ -1,10 +1,9 @@
 import { defineConfig } from 'vitest/config'
 import vue from '@vitejs/plugin-vue'
-import vueJsx from '@vitejs/plugin-vue-jsx'
 import path from 'path'
 
 export default defineConfig({
-  plugins: [vue(), vueJsx()],
+  plugins: [vue()],
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),
@@ -15,7 +14,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.js', 'src/**/*.vue'],
-      all: false, // Don't try to include untested files, to avoid parsing errors
+      all: false,
     }
   }
 })

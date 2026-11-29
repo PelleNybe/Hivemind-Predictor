@@ -1,22 +1,24 @@
-FROM python:3.11
+FROM python:3.12
 
-# Install Node.js and necessary tools
+# Install Node.js 22.x and necessary tools
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends nodejs npm \
+  && apt-get install -y --no-install-recommends curl ca-certificates gnupg \
+  && curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
+  && apt-get install -y --no-install-recommends nodejs \
   && rm -rf /var/lib/apt/lists/*
 
 # Copy uv from official image
-COPY --from=ghcr.io/astral-sh/uv:0.9.26 /uv /uvx /bin/
+COPY --from=ghcr.io/astral-sh/uv:0.10.4 /uv /uvx /bin/
 
 WORKDIR /app
 
 # Copy dependency files first to leverage cache
-COPY package.json ./
+COPY package.json package-lock.json ./
 COPY frontend/package.json frontend/package-lock.json ./frontend/
 COPY backend/pyproject.toml backend/uv.lock ./backend/
 
 # Install dependencies (Node + Python)
-RUN npm install \
+RUN npm ci \
   && npm ci --prefix frontend \
   && cd backend && uv sync --frozen
 

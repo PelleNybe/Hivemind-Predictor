@@ -7,39 +7,30 @@ license = { text = "AGPL-3.0-only" }
 authors = [
     { name = "Pelle Nyberg / Corax CoLAB" }
 ]
+dependencies = [
+    # Core Framework
+    "flask>=3.1.0",
+    "Flask-SocketIO>=5.5.0",
+    "flask-cors>=6.0.0",
+    # LLM Related
+    "openai>=2.0.0",
+    # Zep Cloud
+    "zep-cloud>=3.13.0,<4.0.0",
+    # File Processing
+    "PyMuPDF>=1.25.0",
+    # Encoding Detection (Supports non-UTF-8 text files)
+    "charset-normalizer>=3.4.0",
+    "chardet>=5.2.0",
+    # Tool Libraries
+    "python-dotenv>=1.0.0",
+    "pydantic>=2.10.0",
+    "psutil>=7.0.0",
+]
 
 [project.urls]
 Homepage = "https://coraxcolab.com"
 Repository = "https://github.com/PelleNybe/Hivemind-Predictor"
 Sponsor = "https://buymeacoffee.com/pellenybe"
-
-dependencies = [
-    # Core Framework
-    "flask>=3.0.0",
-    "Flask-SocketIO>=5.3.0",
-    "flask-cors>=6.0.0",
-    # LLM Related
-    "openai>=1.0.0",
-    # Zep Cloud
-    "zep-cloud==3.13.0",
-    # OASIS Social Media Simulation
-    # File Processing
-    "PyMuPDF>=1.24.0",
-    # Encoding Detection (Supports non-UTF-8 text files)
-    "charset-normalizer>=3.0.0",
-    "chardet>=5.0.0",
-    # Tool Libraries
-    "python-dotenv>=1.0.0",
-    "pydantic>=2.0.0",
-    "pytest-cov>=7.1.0",
-]
-
-[project.optional-dependencies]
-dev = [
-    "pytest>=8.0.0",
-    "pytest-asyncio>=0.23.0",
-    "pipreqs>=0.5.0",
-]
 
 [build-system]
 requires = ["hatchling"]
@@ -47,9 +38,13 @@ build-backend = "hatchling.build"
 
 [dependency-groups]
 dev = [
-    "pytest>=8.0.0",
-    "pytest-asyncio>=0.23.0",
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+    "pytest-cov>=6.0.0",
 ]
 
 [tool.hatch.build.targets.wheel]
 packages = ["app"]
+
+[tool.pytest.ini_options]
+asyncio_default_fixture_loop_scope = "function"

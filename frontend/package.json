@@ -14,34 +14,35 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@types/dompurify": "^3.2.0",
-    "@vue/compiler-sfc": "^3.5.43",
-    "axios": "^1.20.0",
-    "d3": "^7.9.0",
-    "dompurify": "^3.4.16",
-    "marked": "^18.0.14",
+    "@vue/compiler-sfc": "^3.5.46",
+    "axios": "^1.21.1",
+    "d3": "^7.9.2",
+    "dompurify": "^3.5.0",
+    "marked": "^18.3.0",
     "socket.io-client": "^4.8.4",
-    "vue": "^3.5.43",
-    "vue-router": "^5.3.1"
+    "vue": "^3.5.46",
+    "vue-router": "^5.5.3"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@vitejs/plugin-vue": "^6.0.9",
-    "@vitejs/plugin-vue-jsx": "^5.1.6",
-    "@vitest/coverage-v8": "^5.0.3",
-    "@vue/babel-plugin-jsx": "^3.0.0",
-    "@vue/test-utils": "^2.5.1",
-    "eslint": "^10.11.0",
-    "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-prettier": "^5.5.6",
-    "eslint-plugin-vue": "^10.11.1",
-    "globals": "^17.13.0",
-    "jsdom": "^30.1.1",
-    "prettier": "^3.9.9",
-    "vite": "^8.3.2",
-    "vitest": "^5.0.3"
+    "@vitejs/plugin-vue": "^6.0.11",
+    "@vitest/coverage-v8": "^5.1.2",
+    "@vue/test-utils": "^2.6.0",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-prettier": "^5.5.7",
+    "eslint-plugin-vue": "^10.12.1",
+    "globals": "^17.14.0",
+    "jsdom": "^31.0.1",
+    "prettier": "^3.10.1",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "glob": "^14.0.6",
+    "minimatch": "^11.0.9"
   },
   "engines": {
-    "node": ">=24.0.0"
+    "node": ">=22.0.0"
   }
 }

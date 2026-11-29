@@ -26,17 +26,17 @@ jobs:
       uses: actions/setup-node@v4
       with:
         node-version: 24.x
-        cache: 'pnpm'
-        cache-dependency-path: './frontend/pnpm-lock.yaml'
-
-    - name: Install pnpm
-      run: npm install -g pnpm
+        cache: 'npm'
+        cache-dependency-path: './frontend/package-lock.json'
 
     - name: Install dependencies
-      run: pnpm install
+      run: npm ci
 
     - name: Run Lint
-      run: pnpm lint || true
+      run: npm run lint
 
     - name: Run Tests
-      run: pnpm test run || true
+      run: npm test
+
+    - name: Build Production Bundle
+      run: npm run build

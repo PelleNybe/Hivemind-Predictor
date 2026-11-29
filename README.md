@@ -122,9 +122,9 @@ docker compose up -d
 
 | Tool | Version Requirement | Purpose |
 |---|---|---|
-| **Python** | 3.11 – 3.12 | Runs the Flask/SocketIO backend server |
-| **uv** | Latest | Manages Python dependencies |
-| **Node.js** | 20 or newer (24 recommended) | Runs the Vue 3 / Vite frontend |
+| **Python** | 3.11+ (3.12 recommended) | Runs the Flask/SocketIO backend server |
+| **uv** | Latest (0.10+) | Manages Python dependencies |
+| **Node.js** | 22 or newer (24 recommended) | Runs the Vue 3 / Vite frontend |
 
 #### Installation & Startup
 

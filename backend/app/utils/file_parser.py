@@ -101,14 +101,14 @@ class FileParser:
 
     @staticmethod
     def _extract_from_pdf(file_path: str) -> str:
-        """fromPDFExtract text"""
+        """Extract text from PDF using PyMuPDF"""
         try:
-            import fitz  # PyMuPDF
+            import pymupdf
         except ImportError:
-            raise ImportError("Requires installationPyMuPDF: pip install PyMuPDF")
+            raise ImportError("PyMuPDF is required: pip install PyMuPDF")
 
         text_parts = []
-        with fitz.open(file_path) as doc:
+        with pymupdf.open(file_path) as doc:
             for page in doc:
                 text = page.get_text()
                 if text.strip():
