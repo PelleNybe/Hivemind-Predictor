@@ -1,4 +1,4 @@
-FROM python:3.12
+FROM python:3.15
 
 # Install Node.js 22.x and necessary tools
 RUN apt-get update \
