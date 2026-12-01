@@ -17,12 +17,20 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
+    ignore:
+      # zep-cloud v4 is a breaking SDK rewrite; keep on 3.x until dedicated migration
+      - dependency-name: "zep-cloud"
+        versions: [">=4.0.0"]
 
   - package-ecosystem: "docker"
     directory: "/"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 3
+    ignore:
+      # Avoid pre-release/alpha Python base images (3.15.x)
+      - dependency-name: "python"
+        versions: [">=3.15"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
