@@ -23,27 +23,19 @@ else:
 class Config:
     """FlaskConfiguration class"""
 
-    # CORS Configuration
-    _cors_origins = os.environ.get("CORS_ALLOWED_ORIGINS")
-    if _cors_origins:
-        CORS_ALLOWED_ORIGINS = [origin.strip() for origin in _cors_origins.split(",")]
-    else:
-        CORS_ALLOWED_ORIGINS = [
-            "http://localhost:5173",
-            "http://127.0.0.1:5173",
-            "https://coraxcolab.com",
-        ]
-
-    # FlaskConfiguration
+    # Flask Configuration
     SECRET_KEY = os.environ.get("SECRET_KEY")
     DEBUG = os.environ.get("FLASK_DEBUG", "False").lower() == "true"
+
+    # Optional access token to protect /api/* endpoints in public/production deployments
+    APP_ACCESS_TOKEN = os.environ.get("APP_ACCESS_TOKEN")
 
     # CORS Configuration
     CORS_ORIGINS = [
         origin.strip()
         for origin in os.environ.get(
             "CORS_ORIGINS",
-            "http://localhost:5173,http://127.0.0.1:5173,https://coraxcolab.com",
+            "http://localhost:5173,http://127.0.0.1:5173,http://localhost:8080,https://coraxcolab.com",
         ).split(",")
         if origin.strip()
     ]

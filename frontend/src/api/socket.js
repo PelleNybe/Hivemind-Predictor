@@ -1,9 +1,9 @@
 import { io } from 'socket.io-client';
+import { API_BASE_URL } from './index.js';
 
-export const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001';
+export { API_BASE_URL };
 
-const socketUrl = API_BASE_URL.replace('/api/v1', '');
+const socketUrl = API_BASE_URL ? API_BASE_URL.replace('/api/v1', '') : undefined;
 const socket = io(socketUrl, {
   autoConnect: false,
 });

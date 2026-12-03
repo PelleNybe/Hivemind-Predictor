@@ -76,7 +76,7 @@ const selectedB = ref('');
 const simA = ref(null);
 const simB = ref(null);
 
-const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5001';
+import { API_BASE_URL as BACKEND_URL } from '../api';
 
 onMounted(async () => {
   try {

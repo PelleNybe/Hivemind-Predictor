@@ -1,31 +1,42 @@
-FROM python:3.12
+# Stage 1: Build Vue 3 production frontend
+FROM node:22-slim AS frontend-builder
 
-# Install Node.js 22.x and necessary tools
+WORKDIR /app/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+
+COPY frontend/ ./
+# Leave VITE_API_BASE_URL empty so production frontend uses same-origin Nginx proxy
+ARG VITE_API_BASE_URL=""
+ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
+RUN npm run build
+
+# Stage 2: Production runtime (Nginx + Gunicorn/Flask-SocketIO)
+FROM python:3.12-slim
+
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends curl ca-certificates gnupg \
-  && curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
-  && apt-get install -y --no-install-recommends nodejs \
-  && rm -rf /var/lib/apt/lists/*
+  && apt-get install -y --no-install-recommends nginx curl \
+  && rm -rf /var/lib/apt/lists/* \
+  && rm -f /etc/nginx/sites-enabled/default
 
-# Copy uv from official image
 COPY --from=ghcr.io/astral-sh/uv:0.10.4 /uv /uvx /bin/
 
 WORKDIR /app
 
-# Copy dependency files first to leverage cache
-COPY package.json package-lock.json ./
-COPY frontend/package.json frontend/package-lock.json ./frontend/
+# Install backend dependencies (production only)
 COPY backend/pyproject.toml backend/uv.lock ./backend/
+RUN cd backend && uv sync --frozen --no-dev
 
-# Install dependencies (Node + Python)
-RUN npm ci \
-  && npm ci --prefix frontend \
-  && cd backend && uv sync --frozen
+# Copy backend source and built frontend
+COPY backend/ ./backend/
+COPY --from=frontend-builder /app/frontend/dist /usr/share/nginx/html
+COPY nginx.conf /etc/nginx/conf.d/default.conf
 
-# Copy project source code
-COPY . .
+RUN mkdir -p /app/backend/uploads
 
-EXPOSE 5173 5001
+EXPOSE 80 5001
 
-# Start frontend and backend concurrently
-CMD ["npm", "run", "dev"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD curl -fsS http://127.0.0.1:5001/health || exit 1
+
+CMD ["sh", "-c", "nginx && cd /app/backend && exec uv run gunicorn --worker-class gthread --threads 8 --workers 1 --timeout 300 --bind 0.0.0.0:5001 run:app"]

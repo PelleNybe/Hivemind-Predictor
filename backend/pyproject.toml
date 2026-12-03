@@ -12,6 +12,7 @@ dependencies = [
     "flask>=3.1.0",
     "Flask-SocketIO>=5.5.0",
     "flask-cors>=6.0.0",
+    "gunicorn>=23.0.0",
     # LLM Related
     "openai>=2.0.0",
     # Zep Cloud

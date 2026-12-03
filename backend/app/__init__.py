@@ -5,6 +5,7 @@
 HiveMind Predictor Backend - Flask
 """
 
+import hmac
 import os
 import warnings
 
@@ -12,9 +13,8 @@ import warnings
 # Needs to be set before all other imports
 warnings.filterwarnings("ignore", message=".*resource_tracker.*")
 
-from flask import Flask  # noqa: E402
+from flask import Flask, jsonify, request  # noqa: E402
 from app.utils.socket_events import init_app as init_socketio  # noqa: E402
-from flask import request  # noqa: E402
 from flask_cors import CORS  # noqa: E402
 
 from .config import Config  # noqa: E402
@@ -57,6 +57,19 @@ def create_app(config_class=Config):
     SimulationRunner.register_cleanup()
     if should_log_startup:
         logger.info("Registered simulation process cleanup function")
+
+    # Optional API access token guard for public/production deployments
+    @app.before_request
+    def enforce_access_token():
+        expected = app.config.get("APP_ACCESS_TOKEN")
+        if not expected or request.method == "OPTIONS" or not request.path.startswith("/api/"):
+            return None
+        auth_header = request.headers.get("Authorization", "")
+        bearer = auth_header[7:].strip() if auth_header.startswith("Bearer ") else ""
+        provided = bearer or request.headers.get("X-Access-Token", "").strip()
+        if not provided or not hmac.compare_digest(provided, expected):
+            return jsonify({"success": False, "error": "Unauthorized"}), 401
+        return None
 
     # Request log middleware
     @app.before_request

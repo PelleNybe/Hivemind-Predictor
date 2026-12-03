@@ -11,6 +11,7 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    pool: 'vmThreads',
     coverage: {
       provider: 'v8',
       include: ['src/**/*.js', 'src/**/*.vue'],

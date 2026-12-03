@@ -49,7 +49,6 @@ const props = defineProps({
 
 const chartRef = ref(null);
 const factions = ref([]);
-let factionsTimer = null;
 let svg = null;
 let x, y, xAxis, yAxis, line, area;
 let width = 300;
@@ -96,19 +95,6 @@ const avgScore = computed(() => {
 const sentimentClass = computed(() => {
   return avgScore.value.toLowerCase();
 });
-
-const fetchFactions = async () => {
-  if (!props.simulationId) return;
-  try {
-    const res = await fetch(`/api/simulation/${props.simulationId}/factions`);
-    const data = await res.json();
-    if (data.success && data.factions) {
-      factions.value = data.factions;
-    }
-  } catch (err) {
-    console.error('Failed to fetch factions:', err);
-  }
-};
 
 const initChart = () => {
   if (!chartRef.value) return;

@@ -110,7 +110,7 @@ cp .env.example .env
 docker compose up -d
 ```
 
-*By default, Docker Compose reads `.env` from the repository root, exposing the frontend on port `5173` and the backend API on port `5001`.*
+*By default, Docker Compose builds the production multi-stage image (Nginx + Gunicorn) and reads `.env` from the repository root, exposing the web interface on port `8080` (reverse-proxying `/api` and `/socket.io`) and the backend directly on port `5001`. For public deployments, set `CORS_ORIGINS` and `APP_ACCESS_TOKEN` in `.env`.*
 
 </details>
 

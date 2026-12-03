@@ -1109,10 +1109,8 @@ const vixStatusStyle = computed(() => {
     border: '1px solid #bbf7d0',
   };
 });
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001';
-const getApiUrl = () => {
-  return typeof API_URL !== 'undefined' ? API_URL : '';
-};
+import { API_BASE_URL } from '../api';
+const getApiUrl = () => API_BASE_URL;
 const createSnapshot = async () => {
   try {
     const response = await fetch(
@@ -1255,7 +1253,7 @@ const triggerPoll = async () => {
   pollResults.value = null;
   try {
     const response = await fetch(
-      `${import.meta.env.VITE_BACKEND_URL || 'http://localhost:5001'}/api/simulation/${props.simulationId}/poll`,
+      `${getApiUrl()}/api/simulation/${props.simulationId}/poll`,
       {
         method: 'POST',
         headers: {
@@ -1289,7 +1287,7 @@ const injectEvent = async () => {
   isInjecting.value = true;
   try {
     const response = await fetch(
-      `${import.meta.env.VITE_BACKEND_URL || 'http://localhost:5001'}/api/simulation/${props.simulationId}/inject`,
+      `${getApiUrl()}/api/simulation/${props.simulationId}/inject`,
       {
         method: 'POST',
         headers: {

@@ -1,9 +1,12 @@
 import axios from 'axios';
 
-// createaxiosExample
+export const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL ??
+  (import.meta.env.DEV ? 'http://localhost:5001' : '');
+
 const service = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001',
-  timeout: 300000, // 5Minute timeout (ontology generation may take a long time)
+  baseURL: API_BASE_URL,
+  timeout: 300000, // 5 minute timeout (ontology generation may take a long time)
   headers: {
     'Content-Type': 'application/json',
   },
@@ -15,6 +18,10 @@ service.interceptors.request.use(
     const provider = localStorage.getItem('hivemind_llm_provider');
     if (provider) {
       config.headers['X-LLM-Provider'] = provider;
+    }
+    const accessToken = localStorage.getItem('hivemind_access_token');
+    if (accessToken) {
+      config.headers['X-Access-Token'] = accessToken;
     }
     return config;
   },

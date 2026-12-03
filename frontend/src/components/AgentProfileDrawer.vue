@@ -220,11 +220,10 @@ const fetchCognitiveState = async () => {
   const match = window.location.pathname.match(/\/simulation\/([^/]+)/);
   if (!match) return;
   const simId = match[1];
-  const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001';
-  const getApiUrl = () => API_URL;
+  const { API_BASE_URL } = await import('../api');
   try {
     const response = await fetch(
-      `${getApiUrl()}/api/simulation/${simId}/agent/${props.agent.name}/cognitive_state`
+      `${API_BASE_URL}/api/simulation/${simId}/agent/${props.agent.name}/cognitive_state`
     );
     const data = await response.json();
     if (data.success) {

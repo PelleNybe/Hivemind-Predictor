@@ -56,7 +56,7 @@
           </p>
           <div class="intro-image-container">
             <img
-              src="../assets/hivemindpredictorintro.png"
+              src="../assets/hivemindpredictorintro.webp"
               alt="HiveMind Predictor Intro"
               class="intro-image"
             />
@@ -83,7 +83,7 @@
             </div>
             <div class="workflow-list">
               <img
-                src="../assets/hivemindpredictorstages.png"
+                src="../assets/hivemindpredictorstages.webp"
                 alt="HiveMind Predictor Stages"
                 class="stages-image"
               />

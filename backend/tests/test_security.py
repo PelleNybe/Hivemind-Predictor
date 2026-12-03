@@ -189,3 +189,60 @@ def test_redact_sensitive_data_partial_match():
         "jwt_token": "***REDACTED***",
     }
     assert redact_sensitive_data(data) == expected
+
+
+def test_access_token_guard_enforced_when_configured():
+    from app import create_app
+
+    class ProtectedConfig:
+        TESTING = True
+        DEBUG = False
+        CORS_ORIGINS = ["http://localhost:5173"]
+        APP_ACCESS_TOKEN = "super-secret-prod-token"
+
+    app = create_app(ProtectedConfig)
+    client = app.test_client()
+
+    # /health remains accessible without token
+    assert client.get("/health").status_code == 200
+
+    # /api/* rejects missing or invalid token
+    assert client.get("/api/simulation/history").status_code == 401
+    assert (
+        client.get(
+            "/api/simulation/history",
+            headers={"Authorization": "Bearer wrong-token"},
+        ).status_code
+        == 401
+    )
+
+    # /api/* allows valid Bearer or X-Access-Token
+    assert (
+        client.get(
+            "/api/simulation/history",
+            headers={"Authorization": "Bearer super-secret-prod-token"},
+        ).status_code
+        != 401
+    )
+    assert (
+        client.get(
+            "/api/simulation/history",
+            headers={"X-Access-Token": "super-secret-prod-token"},
+        ).status_code
+        != 401
+    )
+
+
+def test_access_token_guard_disabled_by_default():
+    from app import create_app
+
+    class OpenConfig:
+        TESTING = True
+        DEBUG = False
+        CORS_ORIGINS = ["http://localhost:5173"]
+        APP_ACCESS_TOKEN = None
+
+    app = create_app(OpenConfig)
+    client = app.test_client()
+
+    assert client.get("/api/simulation/history").status_code != 401
