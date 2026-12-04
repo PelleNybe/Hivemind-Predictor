@@ -1,5 +1,5 @@
 # Stage 1: Build Vue 3 production frontend
-FROM node:22-slim AS frontend-builder
+FROM node:26-slim AS frontend-builder
 
 WORKDIR /app/frontend
 COPY frontend/package.json frontend/package-lock.json ./
