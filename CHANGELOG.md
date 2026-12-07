@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Dependabot & Runtime Upgrades**: Upgraded Docker base images and CI to **Python 3.14** and **Node.js 26**, updated all GitHub Actions (`actions/checkout@v7`, `docker/setup-qemu-action@v4`, `docker/metadata-action@v6`, `docker/build-push-action@v7`, `softprops/action-gh-release@v3`), upgraded `openai` (`3.65.0`), `python-socketio` (`5.19.0`), `vue-router` (`5.6.0`), `marked` (`18.4.0`), `eslint-plugin-vue` (`10.13.0`), `vite` (`8.4.1`), and resolved Dependabot alert #2 (`minimatch >= 11.0.10`).
 - **Production Readiness**: Replaced dev-mode Docker image with a multi-stage production build (`node:22-slim` frontend build + `python:3.12-slim` runtime with Nginx reverse proxy, Gunicorn WSGI/WebSocket server, and `/health` healthchecks).
 - **Unified Frontend API Configuration**: Consolidated `VITE_API_BASE_URL`, `VITE_API_URL`, and `VITE_BACKEND_URL` into a single `API_BASE_URL` export (defaulting to same-origin in production builds and `http://localhost:5001` in Vite dev mode).
 - **Security & CORS**: Removed duplicate `CORS_ALLOWED_ORIGINS` setting, documented `CORS_ORIGINS` / `VITE_API_BASE_URL` / `APP_ACCESS_TOKEN` in `.env.example`, and added optional `APP_ACCESS_TOKEN` guard for `/api/*` endpoints.
