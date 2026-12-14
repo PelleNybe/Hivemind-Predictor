@@ -1752,9 +1752,9 @@ class ReportAgent:
                     section=section,
                     outline=outline,
                     previous_sections=generated_sections,
-                    progress_callback=lambda stage, prog, msg: (
+                    progress_callback=lambda stage, prog, msg, _bp=base_progress: (
                         progress_callback(
-                            stage, base_progress + int(prog * 0.7 / total_sections), msg
+                            stage, _bp + int(prog * 0.7 / total_sections), msg
                         )
                         if progress_callback
                         else None

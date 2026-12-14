@@ -102,7 +102,7 @@ const debouncedUpdate = () => {
   debounceTimer = setTimeout(async () => {
     try {
       const response = await api.post(
-        `/api/simulations/${props.simulationId}/god-mode`,
+        `/api/simulation/${props.simulationId}/god-mode`,
         {
           params: localParams.value,
         }

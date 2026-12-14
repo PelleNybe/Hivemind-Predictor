@@ -136,7 +136,7 @@ const fetchSimulations = async () => {
   loading.value = true;
   error.value = '';
   try {
-    const response = await api.get('/api/simulations');
+    const response = await api.get('/api/simulation/list');
     if (response.data && response.data.success) {
       simulations.value = response.data.data;
     } else {
@@ -207,7 +207,7 @@ const triggerContagion = async () => {
     };
 
     const response = await api.post(
-      '/api/simulations/universe/contagion',
+      '/api/simulation/universe/contagion',
       payload
     );
 

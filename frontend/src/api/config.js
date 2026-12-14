@@ -1,5 +1,5 @@
 import api from './index';
 
 export function getLLMProviders() {
-  return api.get('/config/llm_providers');
+  return api.get('/api/v1/config/llm_providers');
 }

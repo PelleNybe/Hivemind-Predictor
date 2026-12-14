@@ -283,8 +283,9 @@ const saveAgentProfile = async () => {
   if (!simulationId) return;
   isSaving.value = true;
   try {
+    const { API_BASE_URL } = await import('../api');
     const response = await fetch(
-      `/api/v1/simulation/${simulationId}/agent/${props.agent.id || props.agent.name}/update`,
+      `${API_BASE_URL}/api/simulation/${simulationId}/agent/${encodeURIComponent(props.agent.id || props.agent.name)}/update`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

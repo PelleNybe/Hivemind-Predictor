@@ -112,7 +112,7 @@ const initiateFork = async () => {
     }
 
     const response = await api.post(
-      `/api/simulations/${simulationId.value}/fork`,
+      `/api/simulation/${simulationId.value}/fork`,
       payload
     );
 

@@ -77,7 +77,9 @@ def retry_with_backoff(
                     time.sleep(current_delay)
                     delay *= backoff_factor
 
-            raise last_exception
+            if last_exception is not None:
+                raise last_exception
+            raise RuntimeError("Retry loop completed without result or exception")
 
         return wrapper
 
@@ -132,7 +134,9 @@ def retry_with_backoff_async(
                     await asyncio.sleep(current_delay)
                     delay *= backoff_factor
 
-            raise last_exception
+            if last_exception is not None:
+                raise last_exception
+            raise RuntimeError("Retry loop completed without result or exception")
 
         return wrapper
 
@@ -202,7 +206,9 @@ class RetryableAPIClient:
                 time.sleep(current_delay)
                 delay *= self.backoff_factor
 
-        raise last_exception
+        if last_exception is not None:
+            raise last_exception
+        raise RuntimeError("Retry loop completed without result or exception")
 
     def call_batch_with_retry(
         self,

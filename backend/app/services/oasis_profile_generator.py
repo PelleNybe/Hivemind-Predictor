@@ -163,23 +163,10 @@ class HiveMindBaseProfile:
 
 
 @dataclass
-class OasisAgentProfile:
-    """Adapter class to translate HiveMindBaseProfile into CAMEL-OASIS specific format"""
+class OasisAgentProfile(HiveMindBaseProfile):
+    """CAMEL-OASIS compatible agent profile extending HiveMindBaseProfile."""
 
-    base_profile: HiveMindBaseProfile
-
-    @property
-    def user_id(self) -> int:
-        return self.base_profile.user_id
-
-    def to_reddit_format(self) -> Dict[str, Any]:
-        return self.base_profile.to_reddit_format()
-
-    def to_twitter_format(self) -> Dict[str, Any]:
-        return self.base_profile.to_twitter_format()
-
-    def to_dict(self) -> Dict[str, Any]:
-        return self.base_profile.to_dict()
+    pass
 
 
 class OasisProfileGenerator:

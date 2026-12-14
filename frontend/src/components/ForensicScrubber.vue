@@ -93,7 +93,7 @@ const debouncedFetch = () => {
     try {
       const timestamp = timelinePoints.value[scrubIndex.value];
       const response = await api.get(
-        `/api/simulations/${props.simulationId}/forensics`,
+        `/api/simulation/${props.simulationId}/forensics`,
         {
           params: { timestamp },
         }

@@ -1206,8 +1206,7 @@ def get_forensic_narration(simulation_id: str):
     )
 
     try:
-        from ..config import Config
-        from ..services.ontology_generator import _call_llm_with_retry
+        from ..utils.llm_client import LLMClient
 
         system_prompt = """You are the ReportAgent, an omniscient forensic analyst observing a simulated parallel universe.
 Your task is to analyze the provided snapshot of agent actions at a specific point in time and provide a conversational,
@@ -1216,14 +1215,13 @@ and explain the psychological drivers behind the actions."""
 
         user_prompt = f"Analyze the following simulation events that occurred around {timestamp}:\n\n{context_str}\n\nProvide a concise (2-3 paragraphs) forensic narrative."
 
-        narration = _call_llm_with_retry(
+        llm = LLMClient()
+        narration = llm.chat(
             messages=[
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt},
             ],
-            model_name="gemini-2.5-pro",  # Defaulting to a strong model for complex narratives
-            api_key=Config.get("LLM_API_KEY", ""),
-            base_url=Config.get("LLM_BASE_URL", ""),
+            temperature=0.5,
         )
 
         return jsonify(
@@ -1353,3 +1351,52 @@ def trigger_contagion():
     except Exception as e:
         logger.error(f"Contagion injection failed: {e}")
         return jsonify({"success": False, "error": str(e)}), 500
+
+
+@simulation_bp.route("/<simulation_id>/agent/<agent_name>/update", methods=["POST"])
+def update_agent_profile(simulation_id: str, agent_name: str):
+    """Update an agent's profile fields (background/bio, personality/persona, goals)."""
+    if not is_safe_id(simulation_id):
+        return jsonify({"success": False, "error": "Invalid simulation ID"}), 400
+
+    data = request.get_json(silent=True) or {}
+    sim_dir = os.path.join(SimulationRunner.RUN_STATE_DIR, simulation_id)
+    reddit_path = os.path.join(sim_dir, "reddit_profiles.json")
+
+    updated = False
+    if os.path.exists(reddit_path):
+        try:
+            with open(reddit_path, "r", encoding="utf-8") as f:
+                profiles = json.load(f)
+            if isinstance(profiles, list):
+                for profile in profiles:
+                    if (
+                        str(profile.get("username", "")) == agent_name
+                        or str(profile.get("name", "")) == agent_name
+                        or str(profile.get("user_id", "")) == agent_name
+                    ):
+                        if "background" in data:
+                            profile["bio"] = data["background"]
+                        if "personality" in data:
+                            profile["persona"] = data["personality"]
+                        if "goals" in data:
+                            profile["goals"] = data["goals"]
+                        updated = True
+                        break
+                if updated:
+                    with open(reddit_path, "w", encoding="utf-8") as f:
+                        json.dump(profiles, f, ensure_ascii=False, indent=2)
+        except Exception as e:
+            logger.error(f"Failed to update agent profile for {agent_name}: {e}")
+            return jsonify({"success": False, "error": str(e)}), 500
+
+    return jsonify(
+        {
+            "success": True,
+            "agent": agent_name,
+            "persisted": updated,
+            "updated_fields": {
+                k: data[k] for k in ("background", "personality", "goals") if k in data
+            },
+        }
+    )

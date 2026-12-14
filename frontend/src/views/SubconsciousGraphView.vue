@@ -91,7 +91,7 @@ const fetchGraphData = async () => {
   error.value = '';
   try {
     const response = await api.get(
-      `/api/simulations/${simulationId.value}/latent-graph`
+      `/api/simulation/${simulationId.value}/latent-graph`
     );
     if (response.data && response.data.success) {
       graphData.value = response.data.graph;
