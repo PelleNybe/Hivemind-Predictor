@@ -14,7 +14,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@vue/compiler-sfc": "^3.5.46",
+    "@vue/compiler-sfc": "^3.5.48",
     "axios": "^1.21.1",
     "d3": "^7.9.2",
     "dompurify": "^3.5.0",
